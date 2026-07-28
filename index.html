@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeri KSTEM Generasi Madani 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        /* Custom scrollbar for comments */
+        .comments-scroll::-webkit-scrollbar { width: 4px; }
+        .comments-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .comments-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .comments-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .masonry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            grid-gap: 1.5rem;
+            align-items: start;
+        }
+
+        /* Toast animation */
+        @keyframes slideInUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes slideOutDown {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(100%); opacity: 0; }
+        }
+        .toast-enter { animation: slideInUp 0.3s ease-out forwards; }
+        .toast-exit { animation: slideOutDown 0.3s ease-in forwards; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-center md:text-left">
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Galeri KSTEM Generasi Madani 2026</h1>
+                    <p class="text-blue-100 text-sm mt-1">Platform Perkongsian Detik & Inovasi</p>
+                </div>
+                <button onclick="document.getElementById('uploadModal').classList.remove('hidden')" class="bg-white text-indigo-700 hover:bg-indigo-50 px-5 py-2.5 rounded-full font-semibold transition shadow-md flex items-center gap-2">
+                    <i class="fas fa-cloud-upload-alt"></i> Muat Naik Gambar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="bg-white shadow-sm border-b border-gray-200 sticky top-[90px] md:top-[88px] z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav id="eventTabs" class="flex overflow-x-auto whitespace-nowrap py-3 gap-2 hide-scrollbar" aria-label="Tabs">
+                <!-- Tabs will be dynamically inserted here -->
+            </nav>
+        </div>
+    </div>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <!-- Loading State -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-20 text-gray-400">
+            <i class="fas fa-spinner fa-spin text-4xl mb-4"></i>
+            <p>Memuatkan galeri...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-20 text-gray-400 text-center">
+            <i class="far fa-images text-6xl mb-4 text-gray-300"></i>
+            <h3 class="text-lg font-medium text-gray-900 mb-1">Tiada Gambar Lagi</h3>
+            <p>Jadilah yang pertama untuk memuat naik gambar bagi acara ini!</p>
+            <button onclick="document.getElementById('uploadModal').classList.remove('hidden')" class="mt-4 text-indigo-600 hover:text-indigo-800 font-medium">
+                Muat Naik Sekarang <i class="fas fa-arrow-right ml-1"></i>
+            </button>
+        </div>
+
+        <!-- Gallery Grid -->
+        <div id="galleryGrid" class="masonry-grid hidden">
+            <!-- Images will be dynamically inserted here -->
+        </div>
+    </main>
+
+    <div id="uploadModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h3 class="text-lg font-semibold text-gray-800">Muat Naik Gambar Baru</h3>
+                <button onclick="closeModal('uploadModal')" class="text-gray-400 hover:text-gray-600 transition">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Pilih Acara</label>
+                    <select id="uploadEventSelect" class="w-full border-gray-300 rounded-lg shadow-sm py-2 px-3 focus:ring-indigo-500 focus:border-indigo-500 border outline-none">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                
+                <div class="mb-5">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Gambar</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-indigo-400 transition cursor-pointer" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                        <div class="space-y-1 text-center">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3" id="uploadIcon"></i>
+                            <img id="imagePreview" class="hidden max-h-48 mx-auto rounded-md shadow-sm mb-3" />
+                            
+                            <div class="flex text-sm text-gray-600 justify-center">
+                                <span class="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none">
+                                    <span id="uploadText">Klik untuk pilih gambar</span>
+                                    <input id="fileInput" name="fileInput" type="file" class="sr-only" accept="image/jpeg, image/png, image/webp">
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-500" id="uploadSubText">PNG, JPG sehingga saiz yang disyorkan</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="submitUploadBtn" onclick="handleUpload()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition flex justify-center items-center gap-2">
+                    <span>Muat Naik</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden p-6 text-center">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-exclamation-triangle text-2xl text-red-600"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Padam Gambar?</h3>
+            <p class="text-sm text-gray-500 mb-6">Adakah anda pasti untuk memadam gambar ini? Tindakan ini tidak boleh dikembalikan.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('deleteModal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition w-full">Batal</button>
+                <button id="confirmDeleteBtn" class="px-4 py-2 text-white bg-red-600 hover:bg-red-700 rounded-lg font-medium transition w-full">Ya, Padam</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration injected by environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kstem-gallery-2026';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            // Fallback mock config for testing outside environment if needed, but usually provided by system
+            apiKey: "mock-api-key",
+            projectId: "mock-project-id",
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        let currentUser = null;
+
+        // Constants & State
+        const EVENTS = [
+            { id: 'bridge', name: 'Bridge Building Competition', icon: 'fa-bridge' },
+            { id: 'drone', name: 'Drone Challenge', icon: 'fa-plane' },
+            { id: 'water_rocket', name: 'Water Rocket Challenge', icon: 'fa-rocket' },
+            { id: 'robot_battle', name: 'Robot Battle Challenge', icon: 'fa-robot' },
+            { id: 'innovators', name: 'Innovators of Tomorrow', icon: 'fa-lightbulb' },
+            { id: 'stem_talent', name: 'STEM Talent Show', icon: 'fa-star' }
+        ];
+
+        let currentEventId = EVENTS[0].id;
+        let allGalleryImages = []; // We fetch all and filter in memory per rules
+
+        // DOM Elements
+        const eventTabsContainer = document.getElementById('eventTabs');
+        const galleryGrid = document.getElementById('galleryGrid');
+        const loadingState = document.getElementById('loadingState');
+        const emptyState = document.getElementById('emptyState');
+        const uploadEventSelect = document.getElementById('uploadEventSelect');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadIcon = document.getElementById('uploadIcon');
+        const uploadText = document.getElementById('uploadText');
+        const uploadSubText = document.getElementById('uploadSubText');
+        
+        let selectedFileBase64 = null;
+
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                initApp();
+            } catch (error) {
+                console.error("Auth Error:", error);
+                showToast("Gagal menyambung ke pangkalan data", "error");
+            }
+        }
+
+        function initApp() {
+            renderTabs();
+            populateUploadSelect();
+            setupFileUploader();
+            fetchGalleryData();
+        }
+
+        function renderTabs() {
+            eventTabsContainer.innerHTML = '';
+            EVENTS.forEach(event => {
+                const isActive = currentEventId === event.id;
+                const tab = document.createElement('button');
+                tab.onclick = () => switchTab(event.id);
+                tab.className = `flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    isActive 
+                    ? 'bg-indigo-100 text-indigo-700 shadow-sm border border-indigo-200' 
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`;
+                tab.innerHTML = `<i class="fas ${event.icon} mr-2 ${isActive ? 'text-indigo-600' : 'text-gray-400'}"></i>${event.name}`;
+                eventTabsContainer.appendChild(tab);
+            });
+        }
+
+        function switchTab(eventId) {
+            currentEventId = eventId;
+            renderTabs();
+            updateGalleryUI();
+        }
+
+        function populateUploadSelect() {
+            uploadEventSelect.innerHTML = '';
+            EVENTS.forEach(event => {
+                const option = document.createElement('option');
+                option.value = event.id;
+                option.textContent = event.name;
+                uploadEventSelect.appendChild(option);
+            });
+            uploadEventSelect.value = currentEventId;
+        }
+
+        function fetchGalleryData() {
+            if (!currentUser) return;
+
+            // Using strictly compliant path structure
+            const galleryRef = collection(db, 'artifacts', appId, 'public', 'data', 'kstem_gallery');
+            
+            // Simple query, no where/orderBy to comply with rules
+            onSnapshot(galleryRef, (snapshot) => {
+                allGalleryImages = [];
+                snapshot.forEach((doc) => {
+                    allGalleryImages.push({ id: doc.id, ...doc.data() });
+                });
+                updateGalleryUI();
+            }, (error) => {
+                console.error("Firestore error:", error);
+                showToast("Ralat memuat turun galeri.", "error");
+            });
+        }
+
+        function updateGalleryUI() {
+            loadingState.classList.add('hidden');
+            
+            // Filter and sort in memory
+            const currentImages = allGalleryImages
+                .filter(img => img.eventId === currentEventId)
+                .sort((a, b) => b.timestamp - a.timestamp);
+
+            if (currentImages.length === 0) {
+                galleryGrid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                galleryGrid.classList.remove('hidden');
+                renderGalleryGrid(currentImages);
+            }
+        }
+
+        function renderGalleryGrid(images) {
+            galleryGrid.innerHTML = '';
+            images.forEach(imgData => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-sm hover:shadow-md border border-gray-200 overflow-hidden transition-shadow duration-300';
+                
+                // Formatting time safely
+                const dateObj = new Date(imgData.timestamp);
+                const timeString = dateObj.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+
+                // Count reactions
+                const reactions = imgData.reactions || {};
+                const likeCount = reactions['like'] || 0;
+                const loveCount = reactions['love'] || 0;
+                const fireCount = reactions['fire'] || 0;
+
+                card.innerHTML = `
+                    <div class="relative group">
+                        <img src="${imgData.imageBase64}" alt="Gallery Image" class="w-full h-auto object-cover max-h-[400px]" loading="lazy" />
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                            <button onclick="window.downloadImg('${imgData.id}')" class="bg-white text-gray-800 rounded-full p-3 shadow-lg hover:bg-gray-100 transform hover:scale-105 transition" title="Muat Turun">
+                                <i class="fas fa-download text-lg"></i>
+                            </button>
+                            <button onclick="window.promptDelete('${imgData.id}')" class="bg-white text-red-600 rounded-full p-3 shadow-lg hover:bg-red-50 transform hover:scale-105 transition" title="Padam">
+                                <i class="fas fa-trash text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 border-b border-gray-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full"><i class="far fa-clock mr-1"></i>${timeString}</span>
+                            <div class="flex gap-1">
+                                <button onclick="window.downloadImg('${imgData.id}')" class="text-gray-500 hover:text-blue-600 hover:bg-blue-50 px-2 py-1.5 rounded-lg transition text-xs font-medium flex items-center gap-1.5" title="Muat Turun">
+                                    <i class="fas fa-download"></i> <span class="hidden sm:inline">Muat Turun</span>
+                                </button>
+                                <button onclick="window.promptDelete('${imgData.id}')" class="text-gray-500 hover:text-red-600 hover:bg-red-50 px-2 py-1.5 rounded-lg transition text-xs font-medium flex items-center gap-1.5" title="Padam">
+                                    <i class="fas fa-trash"></i> <span class="hidden sm:inline">Padam</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Reaction Bar -->
+                        <div class="flex items-center gap-3 mb-3">
+                            <button onclick="window.addReaction('${imgData.id}', 'like')" class="flex items-center gap-1 text-gray-500 hover:text-blue-600 transition bg-gray-50 hover:bg-blue-50 px-2 py-1 rounded-full text-sm">
+                                <i class="fas fa-thumbs-up"></i> <span id="count-like-${imgData.id}">${likeCount}</span>
+                            </button>
+                            <button onclick="window.addReaction('${imgData.id}', 'love')" class="flex items-center gap-1 text-gray-500 hover:text-pink-600 transition bg-gray-50 hover:bg-pink-50 px-2 py-1 rounded-full text-sm">
+                                <i class="fas fa-heart"></i> <span id="count-love-${imgData.id}">${loveCount}</span>
+                            </button>
+                            <button onclick="window.addReaction('${imgData.id}', 'fire')" class="flex items-center gap-1 text-gray-500 hover:text-orange-600 transition bg-gray-50 hover:bg-orange-50 px-2 py-1 rounded-full text-sm">
+                                <i class="fas fa-fire"></i> <span id="count-fire-${imgData.id}">${fireCount}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Comments Section -->
+                    <div class="bg-gray-50 p-4">
+                        <div class="max-h-32 overflow-y-auto comments-scroll mb-3 space-y-2 pr-2" id="comments-list-${imgData.id}">
+                            ${renderCommentsList(imgData.comments)}
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="comment-input-${imgData.id}" placeholder="Tulis komen..." class="flex-grow text-sm border border-gray-300 rounded-full px-3 py-1.5 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white" onkeypress="if(event.key === 'Enter') window.submitComment('${imgData.id}')">
+                            <button onclick="window.submitComment('${imgData.id}')" class="text-indigo-600 hover:bg-indigo-100 p-1.5 rounded-full transition w-8 h-8 flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-paper-plane text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        function renderCommentsList(comments) {
+            if (!comments || comments.length === 0) {
+                return `<p class="text-xs text-gray-400 italic text-center py-2">Belum ada komen. Jadilah yang pertama!</p>`;
+            }
+            return comments.map(c => `
+                <div class="bg-white p-2 rounded-lg text-sm shadow-sm border border-gray-100">
+                    <p class="text-gray-700">${escapeHtml(c.text)}</p>
+                </div>
+            `).join('');
+        }
+
+        function setupFileUploader() {
+            fileInput.addEventListener('change', async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                // UI feedback
+                uploadIcon.classList.add('hidden');
+                uploadText.textContent = "Menukarkan format...";
+                uploadSubText.classList.add('hidden');
+
+                try {
+                    // Compress image aggressively to ensure it fits under Firestore 1MB limit (aim for < 200kb)
+                    selectedFileBase64 = await compressImage(file, 800, 800, 0.7);
+                    
+                    imagePreview.src = selectedFileBase64;
+                    imagePreview.classList.remove('hidden');
+                    uploadText.textContent = "Tukar gambar lain";
+                } catch (err) {
+                    console.error("Compression error:", err);
+                    showToast("Gagal memproses gambar. Sila cuba lagi.", "error");
+                    resetUploadForm();
+                }
+            });
+        }
+
+        // Helper to compress image and convert to Base64
+        function compressImage(file, maxWidth, maxHeight, quality) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > maxWidth) {
+                                height = Math.round((height * maxWidth) / width);
+                                width = maxWidth;
+                            }
+                        } else {
+                            if (height > maxHeight) {
+                                width = Math.round((width * maxHeight) / height);
+                                height = maxHeight;
+                            }
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        // Output as JPEG for better compression
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = (e) => reject(e);
+                };
+                reader.onerror = (e) => reject(e);
+            });
+        }
+
+        window.handleUpload = async function() {
+            if (!currentUser) return showToast("Sila tunggu sistem bersedia", "error");
+            if (!selectedFileBase64) return showToast("Sila pilih gambar dahulu", "error");
+
+            const eventId = uploadEventSelect.value;
+            const btn = document.getElementById('submitUploadBtn');
+            const originalText = btn.innerHTML;
+            
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Memuat naik...`;
+            btn.disabled = true;
+
+            try {
+                const galleryRef = collection(db, 'artifacts', appId, 'public', 'data', 'kstem_gallery');
+                await addDoc(galleryRef, {
+                    eventId: eventId,
+                    imageBase64: selectedFileBase64,
+                    timestamp: Date.now(),
+                    uploaderId: currentUser.uid,
+                    reactions: { like: 0, love: 0, fire: 0 },
+                    comments: []
+                });
+                
+                showToast("Gambar berjaya dimuat naik!", "success");
+                closeModal('uploadModal');
+                if (currentEventId !== eventId) {
+                    switchTab(eventId); // switch to the tab where user uploaded
+                }
+            } catch (error) {
+                console.error("Upload error:", error);
+                showToast("Gagal memuat naik gambar. Mungkin saiz terlalu besar.", "error");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                resetUploadForm();
+            }
+        };
+
+        window.addReaction = async function(imageId, reactionType) {
+            if (!currentUser) return;
+            
+            // Optimistic UI update
+            const countSpan = document.getElementById(`count-${reactionType}-${imageId}`);
+            if (countSpan) {
+                countSpan.textContent = parseInt(countSpan.textContent) + 1;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'kstem_gallery', imageId);
+                const imgDoc = allGalleryImages.find(img => img.id === imageId);
+                if (imgDoc) {
+                    const currentReactions = imgDoc.reactions || {};
+                    const newCount = (currentReactions[reactionType] || 0) + 1;
+                    currentReactions[reactionType] = newCount;
+                    
+                    await updateDoc(docRef, { reactions: currentReactions });
+                }
+            } catch (error) {
+                console.error("Reaction error:", error);
+                // Revert optimistic update gracefully on next snapshot
+            }
+        };
+
+        window.submitComment = async function(imageId) {
+            if (!currentUser) return;
+            const inputEl = document.getElementById(`comment-input-${imageId}`);
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            inputEl.value = ''; // clear input immediately
+            inputEl.disabled = true;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'kstem_gallery', imageId);
+                const imgDoc = allGalleryImages.find(img => img.id === imageId);
+                if (imgDoc) {
+                    const comments = imgDoc.comments || [];
+                    comments.push({
+                        text: text,
+                        userId: currentUser.uid,
+                        timestamp: Date.now()
+                    });
+                    await updateDoc(docRef, { comments: comments });
+                    showToast("Komen ditambah", "success");
+                }
+            } catch (error) {
+                console.error("Comment error:", error);
+                showToast("Gagal menghantar komen", "error");
+                inputEl.value = text; // restore text if failed
+            } finally {
+                inputEl.disabled = false;
+                inputEl.focus();
+            }
+        };
+
+        window.downloadImg = function(imageId) {
+            const imgDoc = allGalleryImages.find(img => img.id === imageId);
+            if (imgDoc && imgDoc.imageBase64) {
+                const a = document.createElement('a');
+                a.href = imgDoc.imageBase64;
+                a.download = `KSTEM_2026_${imgDoc.eventId}_${Date.now()}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast("Muat turun bermula", "success");
+            }
+        };
+
+        let imageToDelete = null;
+
+        window.promptDelete = function(imageId) {
+            imageToDelete = imageId;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        };
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!imageToDelete || !currentUser) return;
+            
+            const btn = document.getElementById('confirmDeleteBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Memadam...`;
+            btn.disabled = true;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'kstem_gallery', imageToDelete);
+                await deleteDoc(docRef);
+                showToast("Gambar berjaya dipadam", "success");
+                closeModal('deleteModal');
+            } catch (error) {
+                console.error("Delete error:", error);
+                showToast("Gagal memadam gambar", "error");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                imageToDelete = null;
+            }
+        });
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+            if (id === 'uploadModal') resetUploadForm();
+        };
+
+        function resetUploadForm() {
+            fileInput.value = '';
+            selectedFileBase64 = null;
+            imagePreview.src = '';
+            imagePreview.classList.add('hidden');
+            uploadIcon.classList.remove('hidden');
+            uploadText.textContent = "Klik untuk pilih gambar";
+            uploadSubText.classList.remove('hidden');
+        }
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-green-600' : 'bg-red-600';
+            const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+            
+            toast.className = `toast-enter ${bgColor} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 text-sm font-medium`;
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.replace('toast-enter', 'toast-exit');
+                setTimeout(() => toast.remove(), 300); // Wait for animation
+            }, 3000);
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        // Initialize!
+        initAuth();
+
+    </script>
+</body>
+</html>
